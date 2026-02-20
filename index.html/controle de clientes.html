@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BI Center - Dark Neon</title>
+
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            /* DARK NEON THEME */
+            --bg-master: #050507; 
+            --bg-sidebar: #0A0A0F; 
+            --bg-card: #12121A;
+            --text-main: #F8FAFC; 
+            --text-muted: #94A3B8;
+            --border: 1px solid rgba(255, 255, 255, 0.08);
+            --input-bg: #030305;
+            --input-border: rgba(255, 255, 255, 0.15);
+            
+            /* NEON ACCENTS - AZUL E LARANJA */
+            --neon-blue: #0086FF;
+            --neon-orange: #FF8C00;
+            --neon-green: #00FA9A; 
+            --neon-red: #FF3366;   
+            --chart-grid: rgba(255, 255, 255, 0.05);
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; outline:none; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg-master); color: var(--text-main); height: 100vh; overflow: hidden; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-master); }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-blue); }
+
+        body.print-mode { background: #fff !important; color: #000 !important; }
+        body.print-mode .chart-container, body.print-mode .sheet-container, body.print-mode .chart-desc-container { border: 1px solid #ccc !important; box-shadow: none !important; }
+        body.print-mode aside, body.print-mode .no-print { display: none !important; }
+        body.print-mode main { padding: 10px; height: auto; overflow: visible; background: #fff !important; }
+        body.print-mode #app-container { display: block; height: auto; }
+        body.print-mode h1, body.print-mode .subtitle { color: #000 !important; }
+
+        #app-container { display: none; height: 100vh; grid-template-columns: 260px 1fr; }
+        #app-container.active { display: grid; }
+
+        /* SIDEBAR */
+        aside { background: var(--bg-sidebar); border-right: var(--border); padding: 25px; display: flex; flex-direction: column; z-index: 100; box-shadow: 5px 0 20px rgba(0,0,0,0.5); }
+        .brand { font-size: 1.4rem; font-weight: 800; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; color: #fff; letter-spacing: 1px;}
+        .brand i { color: var(--neon-blue); text-shadow: 0 0 10px var(--neon-blue); }
+        .current-db { font-size: 0.7rem; color: var(--neon-orange); border: 1px solid var(--neon-orange); padding: 5px 10px; border-radius: 4px; margin-bottom: 30px; text-transform: uppercase; font-weight: 700; text-align: center; }
+
+        nav button { background: transparent; border: none; width: 100%; padding: 14px; color: var(--text-muted); text-align: left; font-weight: 600; border-radius: 8px; cursor: pointer; display: flex; gap: 12px; margin-bottom: 5px; transition: 0.3s; align-items: center; }
+        nav button:hover { background: rgba(0, 134, 255, 0.05); color: var(--neon-blue); }
+        nav button.active { background: rgba(0, 134, 255, 0.1); color: var(--neon-blue); border-left: 3px solid var(--neon-blue); text-shadow: 0 0 8px rgba(0, 134, 255, 0.5); }
+
+        .external-links { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+        .btn-ext { background: rgba(255,255,255,0.03); border: var(--border); color: var(--text-muted); padding: 12px; border-radius: 6px; text-align: center; font-size: 0.75rem; font-weight: 700; text-decoration: none; display: flex; justify-content: center; gap: 8px; transition: 0.2s;}
+        .btn-ext:hover { transform: translateY(-2px); }
+        .btn-reclame { border-color: #A4C639; color: #A4C639; }
+        .btn-reclame:hover { background: rgba(164, 198, 57, 0.1); box-shadow: 0 0 10px rgba(164, 198, 57, 0.2); }
+        .btn-consumidor { border-color: #FF6600; color: #FF6600; }
+        .btn-consumidor:hover { background: rgba(255, 102, 0, 0.1); box-shadow: 0 0 10px rgba(255, 102, 0, 0.2); }
+
+        /* MAIN */
+        main { padding: 40px; overflow-y: auto; position: relative; background: radial-gradient(circle at top right, #11111a, var(--bg-master)); }
+        h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 5px; letter-spacing: -0.5px; }
+        .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px; }
+
+        label { display: block; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: 600; letter-spacing: 0.5px; }
+        input, select, textarea { width: 100%; background: var(--input-bg); border: var(--input-border); color: var(--text-main); padding: 14px; border-radius: 6px; transition: 0.3s; }
+        input:focus, select:focus, textarea:focus { border-color: var(--neon-blue); box-shadow: 0 0 10px rgba(0, 134, 255, 0.2); }
+        
+        .btn-primary { background: linear-gradient(90deg, var(--neon-blue), #005bb5); color: #fff; border: none; padding: 14px; width: 100%; font-weight: 800; border-radius: 6px; cursor: pointer; transition: 0.3s; text-transform: uppercase; }
+        .btn-primary:hover { opacity: 0.9; box-shadow: 0 0 15px rgba(0, 134, 255, 0.4); }
+
+        .db-toolbar { display: flex; flex-wrap: wrap; gap: 15px; background: var(--bg-card); padding: 20px; border-radius: 12px; border: var(--border); align-items: flex-end; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .db-toolbar > div { flex: 1; min-width: 120px; }
+        .btn-pdf { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--text-muted); color: var(--text-main); height: 46px; padding: 0 20px; border-radius: 6px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.3s; }
+        .btn-pdf:hover { background: var(--text-main); color: #000; }
+
+        /* TABELAS */
+        .sheet-container { background: var(--bg-card); border-radius: 12px; border: var(--border); overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        thead { background: rgba(0, 0, 0, 0.4); }
+        th { padding: 16px 20px; font-size: 0.75rem; font-weight: 700; color: var(--neon-blue); text-transform: uppercase; border-bottom: 1px solid rgba(0,134,255,0.2); white-space: nowrap; }
+        td { padding: 14px 20px; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+        td button { background: none; border: none; color: var(--neon-blue); cursor: pointer; font-size: 1.1rem; transition: 0.2s; }
+        td button:hover { color: #fff; text-shadow: 0 0 10px var(--neon-blue); transform: scale(1.1); }
+
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+        .b-aberto { background: rgba(0, 134, 255, 0.1); color: var(--neon-blue); border: 1px solid rgba(0, 134, 255, 0.3); }
+        .b-fechado { background: rgba(255, 140, 0, 0.1); color: var(--neon-orange); border: 1px solid rgba(255, 140, 0, 0.3); }
+
+        /* KPI CARDS */
+        .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 20px; }
+        .kpi-card { background: var(--bg-card); border: var(--border); padding: 25px; border-radius: 12px; border-top: 3px solid var(--neon-blue); box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; }
+        .kpi-title { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 15px; letter-spacing: 1px; }
+        .kpi-value { font-size: 2.5rem; font-weight: 800; color: #fff; }
+
+        /* DASHBOARD LAYOUT */
+        .dashboard-layout { display: grid; grid-template-columns: 2.5fr 1fr; gap: 20px; }
+        @media (max-width: 1200px) { .dashboard-layout { grid-template-columns: 1fr; } }
+        
+        .chart-container { background: var(--bg-card); border: var(--border); border-radius: 12px; height: 500px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .chart-desc-container { background: var(--bg-card); border: var(--border); border-radius: 12px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; overflow-y: auto; max-height: 500px;}
+        .chart-desc-title { color: var(--neon-orange); font-size: 1.2rem; font-weight: 700; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;}
+        
+        /* Lista de Transcrição */
+        .transcription-list { list-style: none; padding: 0; margin: 0; }
+        .transcription-list li { background: rgba(255,255,255,0.02); margin-bottom: 8px; padding: 12px; border-radius: 6px; border-left: 3px solid var(--neon-blue); font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+        .transcription-list li span { font-weight: 700; color: #fff; }
+
+        .chart-picker { background: transparent; color: var(--neon-blue); border: 1px solid var(--neon-blue); padding: 14px; border-radius: 6px; font-weight: 700; cursor: pointer; outline: none; width: 100%; transition: 0.3s;}
+        .chart-picker option { background: var(--bg-card); color: #fff; }
+        .chart-picker:focus { box-shadow: 0 0 10px rgba(0, 134, 255, 0.2); }
+
+        /* MODAL */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .modal-content { background: var(--bg-card); width: 700px; max-height: 90vh; border: 1px solid var(--neon-orange); border-radius: 12px; padding: 30px; overflow-y: auto; box-shadow: 0 0 40px rgba(255, 140, 0, 0.15); }
+        .log-item { border-left: 2px solid var(--neon-orange); padding-left: 15px; margin-bottom: 15px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="app-container" class="active">
+    <aside>
+        <div class="brand"><i class="fas fa-bolt"></i> Controle de Clientes</div>
+        <div class="current-db">Reclame Aqui</div>
+        
+        <nav style="margin-top: 20px;">
+            <button onclick="App.nav('cadastro')" id="nav-cadastro" class="active"><i class="fas fa-plus-square"></i> Inserir Dado</button>
+            <button onclick="App.nav('database')" id="nav-database"><i class="fas fa-table"></i> Planilha Mestra</button>
+            <button onclick="App.nav('comparativo')" id="nav-comparativo"><i class="fas fa-balance-scale"></i> Comparativo de Meses</button>
+            <button onclick="App.nav('dashboard')" id="nav-dashboard"><i class="fas fa-chart-line"></i> Dashboard</button>
+        </nav>
+        
+        <div class="external-links">
+            <a href="controle de clientes.html" target="_blank" class="btn-ext btn-reclame"><i class="fas fa-bullhorn"></i> RECLAME AQUI</a>
+            <a href="index.html" target="_blank" class="btn-ext btn-consumidor"><i class="fas fa-balance-scale"></i> CONSUMIDOR.GOV</a>
+        </div>
+    </aside>
+
+    <main id="main-content">
+        <div id="modalClient" class="modal-overlay">
+            <div class="modal-content">
+                <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:15px; margin-bottom:20px">
+                    <h3 style="color:var(--neon-blue)">Ficha da Reclamação</h3>
+                    <button onclick="App.closeModal()" style="background:none; border:none; color:#fff; font-size:1.5rem; cursor:pointer">×</button>
+                </div>
+                <div id="modal-info" style="margin-bottom:25px; line-height:1.6; color:var(--text-muted); background:rgba(0,0,0,0.3); padding:15px; border-radius:8px;"></div>
+                
+                <h4 style="color:var(--neon-orange); margin-bottom:15px"><i class="fas fa-history"></i> Histórico & Observações</h4>
+                <div id="modal-logs" style="max-height:200px; overflow-y:auto; margin-bottom:25px; font-size:0.85rem"></div>
+                
+                <div style="background:rgba(255,255,255,0.02); padding:20px; border-radius:8px; border:1px solid rgba(255,255,255,0.05);">
+                    <textarea id="log-text" rows="3" placeholder="Adicione uma nova observação..." spellcheck="true"></textarea>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:15px">
+                        <select id="log-status">
+                            <option value="Aberto">Status: Aberto</option>
+                            <option value="Fechado">Status: Fechado</option>
+                        </select>
+                        <button onclick="App.saveLog()" class="btn-primary" style="margin:0; background:var(--neon-orange); color:#000">SALVAR</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <section id="view-cadastro">
+            <h1>Novo Registro</h1>
+            <div class="subtitle">Insira os dados da nova reclamação na base (Auto-Correção ativada).</div>
+            <div class="sheet-container" style="padding:30px">
+                <form onsubmit="event.preventDefault(); App.saveRecord();" style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                    <div style="grid-column: span 2"><label>Nome do Cliente</label><input id="cad_nome" required spellcheck="true" onblur="App.autoFormat(this, 'name')"></div>
+                    <div><label>Data da Ocorrência</label><input type="date" id="cad_data" required></div>
+                    <div><label>Contato com Central?</label><select id="cad_central"><option>Sim</option><option>Não</option></select></div>
+                    <div><label>Regional</label><input id="cad_reg" placeholder="Ex: Sul, Sudeste..." required spellcheck="true" onblur="App.autoFormat(this, 'title')"></div>
+                    <div><label>Segmento</label><input id="cad_seg" placeholder="Ex: Varejo, E-commerce..." required spellcheck="true" onblur="App.autoFormat(this, 'title')"></div>
+                    <div><label>Área Responsável</label><input id="cad_area" required spellcheck="true" onblur="App.autoFormat(this, 'title')"></div>
+                    <div><label>Motivo da Reclamação</label><input id="cad_motivo" required spellcheck="true" onblur="App.autoFormat(this, 'sentence')"></div>
+                    <div style="grid-column: span 2"><button class="btn-primary" style="margin-top:10px">GRAVAR NO BANCO DE DADOS</button></div>
+                </form>
+            </div>
+        </section>
+
+        <section id="view-database" class="hidden">
+            <h1>Planilha Mestra</h1>
+            <div class="subtitle">Visão tabular de todas as reclamações cadastradas.</div>
+            <div class="db-toolbar no-print">
+                <div style="flex:2"><label>Buscar</label><input type="text" id="db_search" placeholder="Filtrar por nome ou motivo..." onkeyup="App.renderTable()"></div>
+                <div><label>Mês</label><select id="db_mes" onchange="App.renderTable()">
+                    <option value="01">Jan</option><option value="02">Fev</option><option value="03">Mar</option><option value="04">Abr</option>
+                    <option value="05">Mai</option><option value="06">Jun</option><option value="07">Jul</option><option value="08">Ago</option>
+                    <option value="09">Set</option><option value="10">Out</option><option value="11">Nov</option><option value="12">Dez</option>
+                </select></div>
+                <div><label>Ano</label><select id="db_ano" onchange="App.renderTable()"><option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option></select></div>
+                <div><button onclick="App.exportPDF('view-database')" class="btn-pdf"><i class="fas fa-file-pdf"></i> PDF</button></div>
+            </div>
+            <div class="sheet-container">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Data</th><th>Cliente</th><th>Segmento</th><th>Regional</th><th>Motivo</th><th>Central</th><th>Status</th><th style="text-align:center">Ação</th></tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-comparativo" class="hidden">
+            <h1>Análise Comparativa (MoM)</h1>
+            <div class="subtitle">Acompanhe a evolução do volume de reclamações em relação ao mês anterior.</div>
+
+            <div class="db-toolbar no-print">
+                <div>
+                    <label>Mês Base (Atual)</label>
+                    <select id="comp_mes" onchange="App.renderComparative()"></select>
+                </div>
+                <div>
+                    <label>Ano Base</label>
+                    <select id="comp_ano" onchange="App.renderComparative()"><option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option></select>
+                </div>
+                <div>
+                    <label>Filtrar até o Dia</label>
+                    <input type="number" id="comp_dia" min="1" max="31" placeholder="Ex: 15 (Opcional)" onkeyup="App.renderComparative()" onchange="App.renderComparative()">
+                </div>
+                <div>
+                    <button onclick="App.exportPDF('view-comparativo')" class="btn-pdf"><i class="fas fa-file-pdf"></i> PDF</button>
+                </div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title" id="lbl-mes-anterior">Mês Anterior</div>
+                    <div class="kpi-value" id="kpi-ant">0</div>
+                </div>
+                <div class="kpi-card" style="border-top-color: var(--neon-orange)">
+                    <div class="kpi-title" id="lbl-mes-atual">Mês Atual</div>
+                    <div class="kpi-value" id="kpi-atu">0</div>
+                </div>
+                <div class="kpi-card" style="border-top-color: #fff">
+                    <div class="kpi-title">Variação (%)</div>
+                    <div class="kpi-value" id="kpi-var" style="text-shadow: 0 0 15px rgba(255,255,255,0.2);">0%</div>
+                </div>
+            </div>
+
+            <div class="sheet-container">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Motivo da Reclamação</th>
+                                <th>Vol. Mês Anterior</th>
+                                <th>Vol. Mês Atual</th>
+                                <th>Variação %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="compBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-dashboard" class="hidden">
+            <h1>Visualização de Dados</h1>
+            <div class="subtitle">Filtre o mês e escolha a métrica para gerar as análises gráficas.</div>
+
+            <div class="db-toolbar no-print">
+                <div style="flex:1">
+                    <label>Mês de Referência</label>
+                    <select id="dash_mes" onchange="App.renderSelectedChart()"></select>
+                </div>
+                <div style="flex:1">
+                    <label>Ano</label>
+                    <select id="dash_ano" onchange="App.renderSelectedChart()">
+                        <option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option>
+                    </select>
+                </div>
+                <div style="flex:2">
+                    <label>Selecionar Gráfico</label>
+                    <select id="chartPicker" class="chart-picker" onchange="App.renderSelectedChart()">
+                        <option value="linha_central">1. Contato Central (Linha)</option>
+                        <option value="barra_motivos">2. Motivo (Barra Horizontal)</option>
+                        <option value="barra_regionais">3. Regionais (Barra Horizontal)</option>
+                        <option value="pizza_assuntos">4. Top 3 Assuntos (Pizza)</option>
+                    </select>
+                </div>
+                <div>
+                    <button onclick="App.exportPDF('view-dashboard')" class="btn-pdf"><i class="fas fa-file-pdf"></i> Exportar</button>
+                </div>
+            </div>
+
+            <div class="dashboard-layout">
+                <div class="chart-container">
+                    <div id="main-chart" style="width:100%; height:100%"></div>
+                </div>
+                
+                <div class="chart-desc-container no-print">
+                    <div class="chart-desc-title" id="desc-title">Transcrição dos Dados</div>
+                    <div id="desc-text"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    class App {
+        static db = [];
+        static currentId = null;
+
+        static init() {
+            const saved = localStorage.getItem('nexus_neon_db');
+            this.db = saved ? JSON.parse(saved) : [];
+            
+            document.getElementById('cad_data').value = moment().format('YYYY-MM-DD');
+            const mesAtual = moment().format('MM');
+            const anoAtual = moment().format('YYYY');
+
+            document.getElementById('db_mes').value = mesAtual;
+            document.getElementById('db_ano').value = anoAtual;
+            
+            const mesOpts = document.getElementById('db_mes').innerHTML;
+            document.getElementById('comp_mes').innerHTML = mesOpts;
+            document.getElementById('comp_mes').value = mesAtual;
+            document.getElementById('comp_ano').value = anoAtual;
+
+            document.getElementById('dash_mes').innerHTML = mesOpts;
+            document.getElementById('dash_mes').value = mesAtual;
+            document.getElementById('dash_ano').value = anoAtual;
+            
+            this.renderTable();
+        }
+
+        static nav(view) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            if(document.getElementById(`nav-${view}`)) document.getElementById(`nav-${view}`).classList.add('active');
+            
+            if(view === 'database') this.renderTable();
+            if(view === 'comparativo') this.renderComparative();
+            if(view === 'dashboard') this.renderSelectedChart();
+        }
+
+        // --- CORRETOR E FORMATADOR AUTOMÁTICO ---
+        static autoFormat(element, type) {
+            let val = element.value.trim().replace(/\s+/g, ' '); // Remove espaços duplos
+            if (!val) return;
+
+            if (type === 'name' || type === 'title') {
+                // Capitaliza a primeira letra de cada palavra (ignora preposições menores)
+                const prep = ['da', 'de', 'do', 'das', 'dos', 'e'];
+                val = val.split(' ').map(w => prep.includes(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+            } else if (type === 'sentence') {
+                // Capitaliza apenas a primeira letra da frase (ex: Motivos)
+                val = val.charAt(0).toUpperCase() + val.slice(1);
+            }
+            element.value = val;
+        }
+
+        static saveRecord() {
+            const rec = {
+                id: Date.now(),
+                nome: document.getElementById('cad_nome').value,
+                data: document.getElementById('cad_data').value,
+                central: document.getElementById('cad_central').value,
+                reg: document.getElementById('cad_reg').value,
+                seg: document.getElementById('cad_seg').value,
+                area: document.getElementById('cad_area').value,
+                motivo: document.getElementById('cad_motivo').value,
+                status: 'Aberto',
+                logs: [{date: moment().format('DD/MM/YYYY HH:mm'), text: 'Reclamação registrada na base.'}]
+            };
+            this.db.push(rec);
+            localStorage.setItem('nexus_neon_db', JSON.stringify(this.db));
+            alert('Reclamação gravada com sucesso!');
+            document.querySelector('form').reset();
+            document.getElementById('cad_data').value = moment().format('YYYY-MM-DD');
+        }
+
+        static getFilteredData() {
+            const mes = document.getElementById('db_mes').value;
+            const ano = document.getElementById('db_ano').value;
+            const search = document.getElementById('db_search') ? document.getElementById('db_search').value.toLowerCase() : '';
+
+            return this.db.filter(r => {
+                const dataObj = moment(r.data);
+                const matchData = dataObj.format('MM') === mes && dataObj.format('YYYY') === ano;
+                const matchTexto = r.nome.toLowerCase().includes(search) || r.motivo.toLowerCase().includes(search);
+                return matchData && matchTexto;
+            });
+        }
+
+        static renderTable() {
+            const data = this.getFilteredData();
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if(data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:#666">Nenhum registro encontrado para este filtro.</td></tr>';
+                return;
+            }
+
+            data.sort((a,b) => new Date(b.data) - new Date(a.data)).forEach(r => {
+                const badgeClass = r.status === 'Aberto' ? 'b-aberto' : 'b-fechado';
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${moment(r.data).format('DD/MM/YY')}</td>
+                        <td style="font-weight:600; color:#fff">${r.nome}</td>
+                        <td>${r.seg}</td>
+                        <td>${r.reg}</td>
+                        <td>${r.motivo}</td>
+                        <td>${r.central}</td>
+                        <td><span class="badge ${badgeClass}">${r.status}</span></td>
+                        <td style="text-align:center"><button onclick="App.openModal(${r.id})"><i class="fas fa-search-plus"></i></button></td>
+                    </tr>`;
+            });
+        }
+
+        static renderComparative() {
+            const mesAtual = document.getElementById('comp_mes').value;
+            const anoBase = document.getElementById('comp_ano').value;
+            const filtroDia = document.getElementById('comp_dia').value;
+
+            let mA_int = parseInt(mesAtual) - 1;
+            let anoAnt = anoBase;
+            if (mA_int === 0) { mA_int = 12; anoAnt = (parseInt(anoBase)-1).toString(); }
+            const mesAnt = mA_int.toString().padStart(2, '0');
+
+            document.getElementById('lbl-mes-atual').innerText = `Atual (${mesAtual}/${anoBase})`;
+            document.getElementById('lbl-mes-anterior').innerText = `Anterior (${mesAnt}/${anoAnt})`;
+
+            const dadosAtuais = this.db.filter(r => {
+                const m = moment(r.data);
+                let valid = m.format('MM') === mesAtual && m.format('YYYY') === anoBase;
+                if(filtroDia) valid = valid && parseInt(m.format('DD')) <= parseInt(filtroDia);
+                return valid;
+            });
+
+            const dadosAnt = this.db.filter(r => {
+                const m = moment(r.data);
+                let valid = m.format('MM') === mesAnt && m.format('YYYY') === anoAnt;
+                if(filtroDia) valid = valid && parseInt(m.format('DD')) <= parseInt(filtroDia);
+                return valid;
+            });
+
+            const totalAtu = dadosAtuais.length;
+            const totalAnt = dadosAnt.length;
+            document.getElementById('kpi-atu').innerText = totalAtu;
+            document.getElementById('kpi-ant').innerText = totalAnt;
+
+            const elVar = document.getElementById('kpi-var');
+            if (totalAnt === 0) {
+                elVar.innerText = totalAtu > 0 ? "+100%" : "0%";
+                elVar.style.color = totalAtu > 0 ? "var(--neon-red)" : "#fff"; 
+            } else {
+                const variacao = (((totalAtu - totalAnt) / totalAnt) * 100).toFixed(1);
+                elVar.innerText = (variacao > 0 ? '+' : '') + variacao + '%';
+                elVar.style.color = variacao > 0 ? "var(--neon-red)" : "var(--neon-green)";
+            }
+
+            const tbody = document.getElementById('compBody');
+            tbody.innerHTML = '';
+            const motivosUnicos = [...new Set([...dadosAtuais.map(r=>r.motivo), ...dadosAnt.map(r=>r.motivo)])];
+
+            motivosUnicos.forEach(mot => {
+                const cAtu = dadosAtuais.filter(r=>r.motivo===mot).length;
+                const cAnt = dadosAnt.filter(r=>r.motivo===mot).length;
+                let varTxt = "0%"; let cor = "#fff";
+                
+                if (cAnt === 0 && cAtu > 0) { varTxt = "+100%"; cor = "var(--neon-red)"; }
+                else if (cAnt > 0) {
+                    const calc = (((cAtu - cAnt) / cAnt)*100).toFixed(1);
+                    varTxt = (calc > 0 ? '+' : '') + calc + '%';
+                    cor = calc > 0 ? "var(--neon-red)" : "var(--neon-green)";
+                }
+
+                tbody.innerHTML += `<tr>
+                    <td style="color:#fff; font-weight:600">${mot}</td>
+                    <td>${cAnt}</td>
+                    <td>${cAtu}</td>
+                    <td style="color:${cor}; font-weight:700">${varTxt}</td>
+                </tr>`;
+            });
+
+            if(motivosUnicos.length === 0) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:#666">Nenhum dado para o período e filtro informados.</td></tr>';
+        }
+
+        // --- DASHBOARD (COM TRANSCRIÇÃO DOS DADOS) ---
+        static renderSelectedChart() {
+            const mesDash = document.getElementById('dash_mes').value;
+            const anoDash = document.getElementById('dash_ano').value;
+            
+            const data = this.db.filter(r => {
+                const dataObj = moment(r.data);
+                return dataObj.format('MM') === mesDash && dataObj.format('YYYY') === anoDash;
+            });
+
+            const val = document.getElementById('chartPicker').value;
+            const divId = 'main-chart';
+            const totalGeral = data.length;
+            
+            const descTitle = document.getElementById('desc-title');
+            const descText = document.getElementById('desc-text');
+
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { family: 'Inter', color: '#94A3B8' },
+                margin: { t: 50, l: 150, r: 30, b: 50 },
+                xaxis: { gridcolor: 'rgba(255,255,255,0.05)', zerolinecolor: 'rgba(255,255,255,0.1)' },
+                yaxis: { gridcolor: 'rgba(255,255,255,0.05)', zerolinecolor: 'rgba(255,255,255,0.1)' }
+            };
+            const config = { displayModeBar: false, responsive: true };
+
+            if(totalGeral === 0) {
+                Plotly.purge(divId);
+                document.getElementById(divId).innerHTML = '<div style="color:#666; text-align:center; padding-top:200px">Nenhum dado para este período.</div>';
+                descTitle.innerText = "Transcrição dos Dados";
+                descText.innerHTML = "<div style='color:var(--text-muted)'>Sem dados para transcrever.</div>";
+                return;
+            }
+
+            descTitle.innerText = "Transcrição dos Dados";
+            let listHTML = "<ul class='transcription-list'>";
+
+            if(val === 'linha_central') {
+                const agrupado = {};
+                data.forEach(r => {
+                    const dt = moment(r.data).format('DD/MM');
+                    if(!agrupado[dt]) agrupado[dt] = { sim: 0, nao: 0 };
+                    r.central === 'Sim' ? agrupado[dt].sim++ : agrupado[dt].nao++;
+                });
+                const datasSort = Object.keys(agrupado).sort((a,b) => moment(a,'DD/MM') - moment(b,'DD/MM'));
+                
+                datasSort.forEach(d => {
+                    const totalDia = agrupado[d].sim + agrupado[d].nao;
+                    listHTML += `<li>Dia ${d} <span>${totalDia} total (Sim: ${agrupado[d].sim} | Não: ${agrupado[d].nao})</span></li>`;
+                });
+
+                const calcPct = (valor, totalDia) => totalDia > 0 ? ((valor/totalDia)*100).toFixed(1) + '%' : '';
+                const txtSim = datasSort.map(d => calcPct(agrupado[d].sim, agrupado[d].sim + agrupado[d].nao));
+                const txtNao = datasSort.map(d => calcPct(agrupado[d].nao, agrupado[d].sim + agrupado[d].nao));
+
+                Plotly.newPlot(divId, [
+                    { x: datasSort, y: datasSort.map(d => agrupado[d].sim), type: 'scatter', mode: 'lines+markers+text', name: 'Central (Sim)', text: txtSim, textposition: 'top center', line: { color: '#0086FF', width: 3 }, marker: { size: 8 } },
+                    { x: datasSort, y: datasSort.map(d => agrupado[d].nao), type: 'scatter', mode: 'lines+markers+text', name: 'Central (Não)', text: txtNao, textposition: 'bottom center', line: { color: '#FF8C00', width: 3 }, marker: { size: 8 } }
+                ], { ...layout, title: { text: 'Volume Diário vs. Acionamento da Central (%)', font: {color: '#fff'} } }, config);
+            }
+            else if (val === 'barra_motivos') {
+                const contagem = {}; data.forEach(r => contagem[r.motivo] = (contagem[r.motivo]||0)+1);
+                // Ordenar para o gráfico (menor pro maior para ficar certo no bar chart horizontal)
+                const ord = Object.entries(contagem).sort((a,b)=>a[1]-b[1]); 
+                // Ordenar para a lista de transcrição (maior pro menor)
+                const ordList = Object.entries(contagem).sort((a,b)=>b[1]-a[1]);
+
+                ordList.forEach(item => {
+                    const pct = ((item[1]/totalGeral)*100).toFixed(1) + '%';
+                    listHTML += `<li>${item[0]} <span>${item[1]} (${pct})</span></li>`;
+                });
+
+                const txtPct = ord.map(i => ((i[1]/totalGeral)*100).toFixed(1) + '%');
+                Plotly.newPlot(divId, [{ x: ord.map(i=>i[1]), y: ord.map(i=>i[0]), type: 'bar', orientation: 'h', text: txtPct, textposition: 'auto', marker: { color: '#0086FF' } }], { ...layout, title: { text: 'Volume e % por Motivo', font: {color: '#fff'} } }, config);
+            }
+            else if (val === 'barra_regionais') {
+                const contagem = {}; data.forEach(r => contagem[r.reg] = (contagem[r.reg]||0)+1);
+                const ord = Object.entries(contagem).sort((a,b)=>a[1]-b[1]);
+                const ordList = Object.entries(contagem).sort((a,b)=>b[1]-a[1]);
+
+                ordList.forEach(item => {
+                    const pct = ((item[1]/totalGeral)*100).toFixed(1) + '%';
+                    listHTML += `<li>${item[0]} <span>${item[1]} (${pct})</span></li>`;
+                });
+
+                const txtPct = ord.map(i => ((i[1]/totalGeral)*100).toFixed(1) + '%');
+                Plotly.newPlot(divId, [{ x: ord.map(i=>i[1]), y: ord.map(i=>i[0]), type: 'bar', orientation: 'h', text: txtPct, textposition: 'auto', marker: { color: '#FF8C00' } }], { ...layout, title: { text: 'Volume e % por Regional', font: {color: '#fff'} } }, config);
+            }
+            else if (val === 'pizza_assuntos') {
+                const contagem = {}; data.forEach(r => contagem[r.motivo] = (contagem[r.motivo]||0)+1);
+                const top3 = Object.entries(contagem).sort((a,b)=>b[1]-a[1]).slice(0,3);
+                
+                top3.forEach(item => {
+                    const pct = ((item[1]/totalGeral)*100).toFixed(1) + '%';
+                    listHTML += `<li>${item[0]} <span>${item[1]} (${pct})</span></li>`;
+                });
+                
+                Plotly.newPlot(divId, [{ labels: top3.map(i=>i[0]), values: top3.map(i=>i[1]), type: 'pie', hole: 0.4, marker: { colors: ['#0086FF', '#FF8C00', '#005bb5'] }, textinfo: 'label+percent', textposition: 'inside', font: {color: '#fff', size: 14} }], { ...layout, margin:{l:20, r:20, t:50, b:20}, title: { text: 'Top 3 Ofensores Gerais (%)', font: {color: '#fff'} } }, config);
+            }
+
+            listHTML += "</ul>";
+            descText.innerHTML = listHTML; // Aplica a lista transcrita na barra lateral
+        }
+
+        // --- EXPORT PDF ---
+        static exportPDF(elementId) {
+            document.body.classList.add('print-mode');
+            const el = document.getElementById(elementId);
+            html2pdf().set({ margin: 5, filename: `Export_${elementId}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' } }).from(el).save().then(() => { document.body.classList.remove('print-mode'); });
+        }
+        
+        static openModal(id) {
+            this.currentId = id;
+            const r = this.db.find(x => x.id == id);
+            document.getElementById('modal-info').innerHTML = `<strong style="color:#fff">Cliente:</strong> ${r.nome} <br><strong style="color:#fff">Segmento:</strong> ${r.seg} | <strong style="color:#fff">Regional:</strong> ${r.reg}<br><strong style="color:#fff">Motivo:</strong> ${r.motivo}`;
+            document.getElementById('log-status').value = r.status;
+            this.renderLogs(r.logs);
+            document.getElementById('modalClient').style.display = 'flex';
+        }
+        
+        static renderLogs(logs) {
+            const div = document.getElementById('modal-logs'); div.innerHTML = '';
+            [...logs].reverse().forEach(l => { div.innerHTML += `<div class="log-item"><div style="color:var(--text-muted); font-size:0.7rem; margin-bottom:3px">${l.date}</div><div style="color:#fff">${l.text}</div></div>`; });
+        }
+        
+        static saveLog() {
+            const txt = document.getElementById('log-text').value;
+            const sts = document.getElementById('log-status').value;
+            const idx = this.db.findIndex(x => x.id == this.currentId);
+            if(idx > -1) {
+                this.db[idx].status = sts;
+                if(txt) this.db[idx].logs.push({date: moment().format('DD/MM/YYYY HH:mm'), text: `${txt} (Status: ${sts})`});
+                else this.db[idx].logs.push({date: moment().format('DD/MM/YYYY HH:mm'), text: `Status atualizado para: ${sts}`});
+                localStorage.setItem('nexus_neon_db', JSON.stringify(this.db));
+                this.renderLogs(this.db[idx].logs); this.renderTable(); document.getElementById('log-text').value = '';
+            }
+        }
+        static closeModal() { document.getElementById('modalClient').style.display = 'none'; }
+    }
+
+    window.onload = () => App.init();
+</script>
+</body>
+</html>
